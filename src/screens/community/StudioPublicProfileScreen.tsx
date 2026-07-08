@@ -585,8 +585,10 @@ export default function StudioPublicProfileScreen({ route }: Props) {
                 style={styles.eventRow}
                 activeOpacity={0.75}
                 onPress={() =>
-                  stackNav.navigate('EventList', {
+                  stackNav.navigate('EventDetail', {
                     tenantId: studio.id,
+                    eventId: e.id,
+                    eventTitle: e.title,
                   })
                 }
               >

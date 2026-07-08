@@ -20,145 +20,16 @@ import { Badge, Button, Input } from '../../../components/ui';
 import DateTimeField, { toLocalISOString } from '../../../components/DateTimeField';
 import { colors, typography, fontSize, spacing, radius } from '../../../theme/tokens';
 import type { AppStackParamList, MainTabParamList } from '../../../navigation/types';
-
-type FeedEvent = {
-  id: string;
-  tenantId?: string;
-  studioName?: string;
-  studioSlug?: string;
-  studioLogoUrl?: string;
-  authorName?: string;
-  authorAvatarUrl?: string;
-  isPersonal?: boolean;
-  title: string;
-  description?: string;
-  bookingUrl?: string;
-  websiteUrl?: string;
-  coverUrl?: string;
-  kind: string;
-  startsAt?: string;
-  endsAt?: string;
-  location?: string;
-  maxParticipants?: number;
-};
-
-function kindLabel(kind: string): string {
-  switch (kind) {
-    case 'workshop':
-      return 'Workshop';
-    case 'open_studio':
-      return 'Open studio';
-    case 'private_event':
-      return 'Private';
-    case 'member_booking':
-      return 'Studio time';
-    default:
-      return 'Event';
-  }
-}
-
-function kindVariant(kind: string): 'clay' | 'moss' | 'neutral' {
-  if (kind === 'workshop') return 'clay';
-  if (kind === 'open_studio') return 'moss';
-  return 'neutral';
-}
-
-function formatDate(iso?: string): string {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
-}
-
-function formatTime(iso?: string): string {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-}
-
-function normalizeFeedEvent(ev: unknown): FeedEvent {
-  const r = ev as Record<string, unknown>;
-  return {
-    id: String(r.id ?? ''),
-    tenantId:
-      r.tenantId != null
-        ? String(r.tenantId)
-        : r.tenant_id != null
-          ? String(r.tenant_id)
-          : undefined,
-    studioName:
-      (r.studioName ?? r.studio_name) != null
-        ? String(r.studioName ?? r.studio_name)
-        : undefined,
-    studioSlug:
-      (r.studioSlug ?? r.studio_slug) != null
-        ? String(r.studioSlug ?? r.studio_slug)
-        : undefined,
-    studioLogoUrl:
-      (r.studioLogoUrl ?? r.studio_logo_url) != null
-        ? String(r.studioLogoUrl ?? r.studio_logo_url)
-        : undefined,
-    authorName:
-      (r.authorName ?? r.author_name) != null
-        ? String(r.authorName ?? r.author_name)
-        : undefined,
-    authorAvatarUrl:
-      (r.authorAvatarUrl ?? r.author_avatar_url) != null
-        ? String(r.authorAvatarUrl ?? r.author_avatar_url)
-        : undefined,
-    isPersonal: Boolean(r.isPersonal ?? r.is_personal),
-    title: String(r.title ?? ''),
-    description:
-      r.description != null ? String(r.description) : undefined,
-    bookingUrl: (r.bookingUrl ?? r.booking_url)
-      ? String(r.bookingUrl ?? r.booking_url)
-      : undefined,
-    websiteUrl:
-      (r.websiteUrl ?? r.website_url) != null
-        ? String(r.websiteUrl ?? r.website_url)
-        : undefined,
-    coverUrl: (r.coverUrl ?? r.cover_url)
-      ? String(r.coverUrl ?? r.cover_url)
-      : undefined,
-    kind: String(r.kind ?? 'other'),
-    startsAt:
-      (r.startsAt ?? r.starts_at) != null
-        ? String(r.startsAt ?? r.starts_at)
-        : undefined,
-    endsAt:
-      (r.endsAt ?? r.ends_at) != null
-        ? String(r.endsAt ?? r.ends_at)
-        : undefined,
-    location: r.location != null ? String(r.location) : undefined,
-    maxParticipants:
-      typeof r.maxParticipants === 'number'
-        ? r.maxParticipants
-        : typeof r.max_participants === 'number'
-          ? r.max_participants
-          : undefined,
-  };
-}
+import {
+  type FeedEvent,
+  formatDate,
+  formatTime,
+  initials,
+  kindLabel,
+  kindVariant,
+  normalizeFeedEvent,
+  navigateToFeedEvent,
+} from '../feedEventUtils';
 
 export default function EventFeedTab() {
   const { studios } = useAuth();
@@ -354,6 +225,13 @@ export default function EventFeedTab() {
       });
   }
 
+  function goEventDetail(e: FeedEvent) {
+    const stack =
+      navigation.getParent<NativeStackNavigationProp<AppStackParamList>>();
+    if (!stack) return;
+    navigateToFeedEvent(stack, e);
+  }
+
   if (loading)
     return (
       <View style={styles.center}>
@@ -541,7 +419,13 @@ export default function EventFeedTab() {
         </View>
       }
       renderItem={({ item: e }) => (
-        <View style={styles.card}>
+        <TouchableOpacity
+          style={styles.card}
+          activeOpacity={0.75}
+          onPress={() => goEventDetail(e)}
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${e.title}`}
+        >
           {e.coverUrl ? (
             <View style={styles.feedCoverWrap}>
               {Platform.OS === 'web' ? (
@@ -584,9 +468,7 @@ export default function EventFeedTab() {
           ) : (
             <TouchableOpacity
               style={styles.studioRow}
-              onPress={() =>
-                goStudio(e.studioSlug ?? '', e.studioName ?? '')
-              }
+              onPress={() => goStudio(e.studioSlug ?? '', e.studioName ?? '')}
               activeOpacity={0.7}
             >
               <View style={styles.avatar}>
@@ -603,13 +485,32 @@ export default function EventFeedTab() {
               <Text style={styles.dateLabel}>{formatDate(e.startsAt)}</Text>
             </TouchableOpacity>
           )}
-          <Badge label={kindLabel(e.kind)} variant={kindVariant(e.kind)} />
-          <Text style={styles.eventTitle}>{e.title}</Text>
-          {e.isPersonal && e.description ? (
-            <Text style={styles.eventDesc} numberOfLines={3}>
-              {e.description}
-            </Text>
-          ) : null}
+          <View style={styles.eventRow}>
+            <View style={styles.eventInfo}>
+              <Text style={styles.eventTitle}>{e.title}</Text>
+              {e.startsAt ? (
+                <Text style={styles.eventMeta}>
+                  {formatDate(e.startsAt)} · {formatTime(e.startsAt)}
+                  {e.endsAt ? ` – ${formatTime(e.endsAt)}` : ''}
+                  {e.location ? ` · ${e.location}` : ''}
+                </Text>
+              ) : null}
+              {e.description ? (
+                <Text style={styles.eventDesc} numberOfLines={2}>
+                  {e.description}
+                </Text>
+              ) : null}
+              {e.maxParticipants ? (
+                <Text style={styles.eventMeta}>
+                  {e.maxParticipants} spots max
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.eventRight}>
+              <Badge label={kindLabel(e.kind)} variant={kindVariant(e.kind)} />
+              <Text style={styles.eventArrow}>→</Text>
+            </View>
+          </View>
           {e.bookingUrl ? (
             <TouchableOpacity
               style={styles.feedBookingBtn}
@@ -624,31 +525,7 @@ export default function EventFeedTab() {
               <Text style={styles.feedBookingBtnText}>Book a spot →</Text>
             </TouchableOpacity>
           ) : null}
-          {e.isPersonal && e.websiteUrl?.trim() ? (
-            <TouchableOpacity
-              onPress={() => {
-                const t = e.websiteUrl!.trim();
-                const url = /^https?:\/\//i.test(t) ? t : `https://${t}`;
-                void Linking.openURL(url);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.eventLink} numberOfLines={1}>
-                {e.websiteUrl.trim()}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-          {e.startsAt ? (
-            <Text style={styles.eventMeta}>
-              {formatTime(e.startsAt)}
-              {e.endsAt ? ` – ${formatTime(e.endsAt)}` : ''}
-              {e.location ? ` · ${e.location}` : ''}
-            </Text>
-          ) : null}
-          {e.maxParticipants ? (
-            <Text style={styles.eventMeta}>{e.maxParticipants} spots max</Text>
-          ) : null}
-        </View>
+        </TouchableOpacity>
       )}
     />
   );
@@ -829,6 +706,22 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     color: colors.ink,
     fontWeight: '500',
+  },
+  eventRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  eventInfo: { flex: 1 },
+  eventRight: {
+    alignItems: 'flex-end',
+    gap: spacing[1],
+    flexShrink: 0,
+  },
+  eventArrow: {
+    fontFamily: typography.mono,
+    fontSize: fontSize.xs,
+    color: colors.inkLight,
   },
   eventDesc: {
     fontFamily: typography.body,

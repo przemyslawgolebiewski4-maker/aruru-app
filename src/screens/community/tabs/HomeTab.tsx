@@ -465,7 +465,11 @@ export default function HomeTab({ onSelectTab }: Props) {
                 style={styles.eventCard}
                 onPress={() =>
                   item.tenantId
-                    ? stackNav.navigate('EventList', { tenantId: item.tenantId })
+                    ? stackNav.navigate('EventDetail', {
+                        tenantId: item.tenantId,
+                        eventId: item.id,
+                        eventTitle: item.title,
+                      })
                     : onSelectTab('feed')
                 }
                 activeOpacity={0.78}

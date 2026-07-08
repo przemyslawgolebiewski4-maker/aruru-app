@@ -68,6 +68,7 @@ import AssistantsOverviewScreen from '../screens/assistant/AssistantsOverviewScr
 import ArtistProfileScreen from '../screens/community/ArtistProfileScreen';
 import ForumPostScreen from '../screens/community/ForumPostScreen';
 import StudioPublicProfileScreen from '../screens/community/StudioPublicProfileScreen';
+import CommunityEventDetailScreen from '../screens/community/CommunityEventDetailScreen';
 import MyJoinRequestsScreen from '../screens/community/MyJoinRequestsScreen';
 import AdminStudiosScreen from '../screens/admin/AdminStudiosScreen';
 import AdminSponsorsScreen from '../screens/admin/AdminSponsorsScreen';
@@ -362,6 +363,15 @@ function AppNavigator() {
           ...communityHeaderOptions(navigation),
           headerShown: true,
           title: route.params.studioName || 'Studio',
+        })}
+      />
+      <AppStack.Screen
+        name="CommunityEventDetail"
+        component={CommunityEventDetailScreen}
+        options={({ route, navigation }) => ({
+          ...communityHeaderOptions(navigation),
+          headerShown: true,
+          title: route.params.eventTitle || 'Event',
         })}
       />
       <AppStack.Screen
